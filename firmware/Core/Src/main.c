@@ -17,12 +17,15 @@
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
-#include "main.h"
-#include "diag.h"
-#include "usb_device.h"
+
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "freq_calc.h"
+#include "main.h"
+#include "usb_device.h"
+#include <stdio.h>
+#include "usbd_cdc_if.h"
 
 /* USER CODE END Includes */
 
@@ -80,8 +83,7 @@ static void MX_USART2_UART_Init(void);
   * @brief  The application entry point.
   * @retval int
   */
-int main(void)
-{
+int main(void) {
 
   /* USER CODE BEGIN 1 */
 
@@ -114,19 +116,41 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
-  diag_init(&htim2, &hcomp1, &hdac3, &hadc1);
+  //diag_init(&htim2, &hcomp1, &hdac3, &hadc1);
+
+  freq_calc_init(&htim2, &hcomp1, &hdac3);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  while (1)
-  {
+  while (1) {
     /* USER CODE END WHILE */
     /* USER CODE BEGIN 3 */
-    diag_run();
+
+    if (freq_calc_new_reading()) {
+      static char buf[64];
+      uint32_t mhz = (uint32_t)(freq_calc_get_hz() * 1000.0f);
+
+      int len = snprintf(buf, sizeof(buf), "%lu.%03lu Hz, glitches: %lu\r\n", (unsigned long)(mhz / 1000), (unsigned long)(mhz % 1000), (unsigned long)freq_calc_get_count());
+      CDC_Transmit_FS((uint8_t*)buf, len);
+    }
+    else if (!freq_calc_is_present()) {
+      static uint32_t last_msg_ms;
+      if (HAL_GetTick() - last_msg_ms >= 1000) {
+        last_msg_ms = HAL_GetTick();
+        static char buf[64];
+        int len = snprintf(buf, sizeof(buf), "No Signal!\r\n");
+        CDC_Transmit_FS((uint8_t*)buf, len);
+      }
+    }
+   
+  
+    
   }
   /* USER CODE END 3 */
 }
+
 
 /**
   * @brief System Clock Configuration

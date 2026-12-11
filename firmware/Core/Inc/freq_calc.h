@@ -12,7 +12,7 @@ tunable values
 */
 
 // cycles per reading, 1 reading/second
-#define FREQ_AVG_CYCLES 60U
+#define FREQ_AVG_CYCLES 6U
 // periods outside of the min and max window are dropped 
 #define FREQ_MIN_HZ 45.0f
 #define FREQ_MAX_HZ 65.0f
@@ -29,20 +29,28 @@ public function definitions
 
 
 // sets DAC threshold, starts COMP1, routes COMP1 to TIM2 CH1, starts frequency capture
-void freq_meter_init(TIM_HandleTypeDef *htim, COMP_HandleTypeDef *hcomp, DAC_HandleTypeDef *hdac);
+void freq_calc_init(TIM_HandleTypeDef *htim, COMP_HandleTypeDef *hcomp, DAC_HandleTypeDef *hdac);
 
 // latest avg frequency in Hz. Returns 0.0f if no reading yet
-float freq_meter_get_hz(void);
+float freq_calc_get_hz(void);
 
 // true one new avg reading (decides when to print/send) 
-bool freq_meter_new_reading(void);
+bool freq_calc_new_reading(void);
 
-// false if no zero crossings have arrived within timeout window
-bool freq_meter_signal_present(void);
+// calculates current frequency at time of capture
+void frequency_calc_capture(uint32_t now);
 
-// dropped edge counter debugging noisy front end
-uint32_t freq_meter_get_glitch_count(void);
+// connects frequency calculation to main
+float freq_calc_get_hz(void); 
 
+// 
+bool freq_calc_new_reading(void);
+
+//
+int freq_calc_get_count(void);
+
+//
+bool freq_calc_is_present(void);
 
 
 #endif
