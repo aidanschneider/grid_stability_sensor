@@ -22,6 +22,11 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "freq_calc.h"
+#include "main.h"
+#include "usb_device.h"
+#include <stdio.h>
+#include "usbd_cdc_if.h"
 
 /* USER CODE END Includes */
 
@@ -113,15 +118,40 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
+  //diag_init(&htim2, &hcomp1, &hdac3, &hadc1);
+
+  freq_calc_init(&htim2, &hcomp1, &hdac3);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  while (1)
-  {
+  while (1) {
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
+    if (freq_calc_new_reading()) {
+      static char buf[64];
+      uint32_t mhz = (uint32_t)(freq_calc_get_hz() * 1000.0f);
+
+      // int len = snprintf(buf, sizeof(buf), "%lu.%03lu Hz, / glitches: %lu\r\n", (unsigned long)(mhz / 1000), (unsigned long)(mhz % 1000), (unsigned long)freq_calc_get_count());
+
+      int len = snprintf(buf, sizeof(buf), "%lu.%03lu Hz\r\n", (unsigned long)(mhz / 1000), (unsigned long)(mhz % 1000));
+      CDC_Transmit_FS((uint8_t*)buf, len);
+    }
+    else if (!freq_calc_is_present()) {
+      static uint32_t last_msg_ms;
+      if (HAL_GetTick() - last_msg_ms >= 1000) {
+        last_msg_ms = HAL_GetTick();
+        static char buf[64];
+        int len = snprintf(buf, sizeof(buf), "No Signal!\r\n");
+        CDC_Transmit_FS((uint8_t*)buf, len);
+      }
+    }
+   
+  
+    
   }
   /* USER CODE END 3 */
 }
@@ -275,7 +305,7 @@ static void MX_COMP1_Init(void)
   hcomp1.Init.InputPlus = COMP_INPUT_PLUS_IO1;
   hcomp1.Init.InputMinus = COMP_INPUT_MINUS_DAC3_CH1;
   hcomp1.Init.OutputPol = COMP_OUTPUTPOL_NONINVERTED;
-  hcomp1.Init.Hysteresis = COMP_HYSTERESIS_NONE;
+  hcomp1.Init.Hysteresis = COMP_HYSTERESIS_50MV;
   hcomp1.Init.BlankingSrce = COMP_BLANKINGSRC_NONE;
   hcomp1.Init.TriggerMode = COMP_TRIGGERMODE_NONE;
   if (HAL_COMP_Init(&hcomp1) != HAL_OK)
@@ -496,6 +526,7 @@ static void MX_USART2_UART_Init(void)
   */
 static void MX_GPIO_Init(void)
 {
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
   /* USER CODE BEGIN MX_GPIO_Init_1 */
 
   /* USER CODE END MX_GPIO_Init_1 */
@@ -504,6 +535,16 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOF_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOB, LED_STATUS_Pin|LED_DEBUG_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pins : LED_STATUS_Pin LED_DEBUG_Pin */
+  GPIO_InitStruct.Pin = LED_STATUS_Pin|LED_DEBUG_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
