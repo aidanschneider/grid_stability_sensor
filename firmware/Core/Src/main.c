@@ -17,7 +17,8 @@
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
-
+#include "main.h"
+#include "usb_device.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -83,7 +84,8 @@ static void MX_USART2_UART_Init(void);
   * @brief  The application entry point.
   * @retval int
   */
-int main(void) {
+int main(void)
+{
 
   /* USER CODE BEGIN 1 */
 
@@ -126,13 +128,16 @@ int main(void) {
   /* USER CODE BEGIN WHILE */
   while (1) {
     /* USER CODE END WHILE */
+
     /* USER CODE BEGIN 3 */
 
     if (freq_calc_new_reading()) {
       static char buf[64];
       uint32_t mhz = (uint32_t)(freq_calc_get_hz() * 1000.0f);
 
-      int len = snprintf(buf, sizeof(buf), "%lu.%03lu Hz, glitches: %lu\r\n", (unsigned long)(mhz / 1000), (unsigned long)(mhz % 1000), (unsigned long)freq_calc_get_count());
+      // int len = snprintf(buf, sizeof(buf), "%lu.%03lu Hz, / glitches: %lu\r\n", (unsigned long)(mhz / 1000), (unsigned long)(mhz % 1000), (unsigned long)freq_calc_get_count());
+
+      int len = snprintf(buf, sizeof(buf), "%lu.%03lu Hz\r\n", (unsigned long)(mhz / 1000), (unsigned long)(mhz % 1000));
       CDC_Transmit_FS((uint8_t*)buf, len);
     }
     else if (!freq_calc_is_present()) {
@@ -150,7 +155,6 @@ int main(void) {
   }
   /* USER CODE END 3 */
 }
-
 
 /**
   * @brief System Clock Configuration
@@ -301,7 +305,7 @@ static void MX_COMP1_Init(void)
   hcomp1.Init.InputPlus = COMP_INPUT_PLUS_IO1;
   hcomp1.Init.InputMinus = COMP_INPUT_MINUS_DAC3_CH1;
   hcomp1.Init.OutputPol = COMP_OUTPUTPOL_NONINVERTED;
-  hcomp1.Init.Hysteresis = COMP_HYSTERESIS_30MV;
+  hcomp1.Init.Hysteresis = COMP_HYSTERESIS_50MV;
   hcomp1.Init.BlankingSrce = COMP_BLANKINGSRC_NONE;
   hcomp1.Init.TriggerMode = COMP_TRIGGERMODE_NONE;
   if (HAL_COMP_Init(&hcomp1) != HAL_OK)
